@@ -1,0 +1,140 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- ===================== Simulation: custom arm on mock hardware ===================== -->
+    <xacro:unless value="$(arg use_real_hardware)">
+        <ros2_control name="Arm" type="system">
+            <hardware>
+                <plugin>mock_components/GenericSystem</plugin>
+            </hardware>
+            <joint name="joint 1">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">0.0</param>
+                </state_interface>
+            </joint>
+            <joint name="joint 2">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">0.0</param>
+                </state_interface>
+            </joint>
+            <joint name="joint 3">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">0.0</param>
+                </state_interface>
+            </joint>
+            <joint name="joint 4">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">0.0</param>
+                </state_interface>
+            </joint>
+            <joint name="joint 5">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">0.0</param>
+                </state_interface>
+            </joint>
+            <joint name="joint 6">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">0.0</param>
+                </state_interface>
+            </joint>
+            <joint name="gripper_left_finger_joint">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                  <param name="initial_value">0.0</param>
+                </state_interface>
+            </joint>
+        </ros2_control>
+    </xacro:unless>
+
+    <!-- ============== Real hardware: UR10e (ur_robot_driver) + Robotiq (my_robot_hardware) ============== -->
+    <xacro:if value="$(arg use_real_hardware)">
+
+        <xacro:arg name="robot_ip" default="0.0.0.0"/>
+        <!-- true: run the real-hardware pipeline without a robot (no driver, no gripper) -->
+        <xacro:arg name="use_mock_hardware" default="false"/>
+        <xacro:arg name="headless_mode" default="false"/>
+        <xacro:arg name="reverse_ip" default="0.0.0.0"/>
+        <xacro:arg name="script_filename" default="$(find ur_client_library)/resources/external_control.urscript"/>
+        <xacro:arg name="input_recipe_filename" default="$(find ur_robot_driver)/resources/rtde_input_recipe.txt"/>
+        <xacro:arg name="output_recipe_filename" default="$(find ur_robot_driver)/resources/rtde_output_recipe.txt"/>
+        <xacro:arg name="ur_initial_positions_file" default="$(find ur_description)/config/initial_positions.yaml"/>
+
+        <!-- Tool communication: tunnels the flange RS-485 to a local tty for the Robotiq.
+             Robotiq 2F needs 24 V, 115200 baud, no parity, 1 stop bit. -->
+        <xacro:arg name="use_tool_communication" default="true"/>
+        <xacro:arg name="tool_voltage" default="24"/>
+        <xacro:arg name="tool_device_name" default="/tmp/ttyUR"/>
+        <xacro:arg name="tool_tcp_port" default="54321"/>
+
+        <!-- Gripper tuning -->
+        <xacro:arg name="gripper_speed" default="255"/>
+        <xacro:arg name="gripper_force" default="128"/>
+
+        <xacro:include filename="$(find ur_robot_driver)/urdf/ur.ros2_control.xacro"/>
+        <xacro:property name="ur_initial_positions_file" value="$(arg ur_initial_positions_file)"/>
+
+        <!-- Arm: the UR driver's own hardware interface (ur_robot_driver/URPositionHardwareInterface) -->
+        <xacro:ur_ros2_control
+            name="$(arg ur_type)"
+            tf_prefix=""
+            ur_type="$(arg ur_type)"
+            kinematics_parameters_file="$(arg kinematics_params)"
+            robot_ip="$(arg robot_ip)"
+            script_filename="$(arg script_filename)"
+            input_recipe_filename="$(arg input_recipe_filename)"
+            output_recipe_filename="$(arg output_recipe_filename)"
+            use_mock_hardware="$(arg use_mock_hardware)"
+            mock_sensor_commands="false"
+            headless_mode="$(arg headless_mode)"
+            initial_positions="${xacro.load_yaml(ur_initial_positions_file)}"
+            use_tool_communication="$(arg use_tool_communication)"
+            tool_voltage="$(arg tool_voltage)"
+            tool_parity="0"
+            tool_baud_rate="115200"
+            tool_stop_bits="1"
+            tool_rx_idle_chars="1.5"
+            tool_tx_idle_chars="3.5"
+            tool_device_name="$(arg tool_device_name)"
+            tool_tcp_port="$(arg tool_tcp_port)"
+            reverse_ip="$(arg reverse_ip)"
+        />
+
+        <!-- Gripper: my_robot_hardware's plugin, talking Modbus RTU over the tool tty -->
+        <ros2_control name="RobotiqGripper" type="system">
+            <hardware>
+                <xacro:if value="$(arg use_mock_hardware)">
+                    <plugin>mock_components/GenericSystem</plugin>
+                    <param name="calculate_dynamics">true</param>
+                </xacro:if>
+                <xacro:unless value="$(arg use_mock_hardware)">
+                    <plugin>my_robot_hardware/RobotiqGripperHardwareInterface</plugin>
+                    <param name="device_name">$(arg tool_device_name)</param>
+                    <param name="baud_rate">115200</param>
+                    <param name="slave_id">9</param>
+                    <param name="closed_position">0.7929</param>
+                    <param name="speed">$(arg gripper_speed)</param>
+                    <param name="force">$(arg gripper_force)</param>
+                    <param name="poll_rate">50.0</param>
+                    <param name="connect_timeout">15.0</param>
+                    <param name="activation_timeout">10.0</param>
+                </xacro:unless>
+            </hardware>
+            <joint name="robotiq_85_left_knuckle_joint">
+                <command_interface name="position"/>
+                <state_interface name="position">
+                    <param name="initial_value">0.0</param>
+                </state_interface>
+                <state_interface name="velocity">
+                    <param name="initial_value">0.0</param>
+                </state_interface>
+            </joint>
+        </ros2_control>
+
+    </xacro:if>
+</robot>

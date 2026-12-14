@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<robot name="my_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- false (default): the custom 6-joint arm + gripper on mock hardware, as before.
+         true: the real UR10e + Robotiq 2F-85, driven by ur_robot_driver and my_robot_hardware. -->
+    <xacro:arg name="use_real_hardware" default="false"/>
+
+    <xacro:include filename="common_properties.xacro"/>
+
+    <xacro:if value="$(arg use_real_hardware)">
+        <xacro:include filename="ur10e_robotiq.xacro"/>
+    </xacro:if>
+
+    <xacro:unless value="$(arg use_real_hardware)">
+        <xacro:include filename="arm.xacro"/>
+        <xacro:include filename="gripper.xacro"/>
+
+        <joint name="gripper_base_joint" type="fixed">
+            <parent link="tool_link" />
+            <child link="gripper_base_link" />
+            <origin xyz="0 0 0.02" rpy="0 0 0" />
+        </joint>
+    </xacro:unless>
+
+    <xacro:include filename="my_robot.ros2_control.xacro"/>
+
+</robot>

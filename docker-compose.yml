@@ -1,0 +1,23 @@
+services:
+  ros:
+    build:
+      context: .
+      args:
+        USER_UID: ${HOST_UID:-1000}
+        USER_GID: ${HOST_GID:-1000}
+        INSTALL_UR: "true"
+    image: ros2-jazzy-moveit:latest
+    container_name: ros2_jazzy_moveit
+    network_mode: host      # ROS 2 discovery + robot driver traffic
+    ipc: host               # shared memory transport
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw   # GUI (RViz)
+      - ./ws/src:/home/ros/ws/src          # your packages
+    devices:
+      - /dev/dri:/dev/dri                  # GPU rendering (Intel/AMD); remove if not present
+    stdin_open: true
+    tty: true

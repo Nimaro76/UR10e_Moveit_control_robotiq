@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!-- Geometry of the REAL robot: UR10e (from ur_description) + Robotiq 2F-85 on the tool flange.
+     Only included by my_robot.urdf.xacro when use_real_hardware:=true. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- UR model and its parameter files. For a real robot, replace kinematics_params with
+         the calibration extracted from YOUR robot (ur_calibration), otherwise the driver
+         reports a kinematics hash mismatch and the TCP is off by millimetres. -->
+    <xacro:arg name="ur_type" default="ur10e"/>
+    <xacro:arg name="kinematics_params" default="$(find ur_description)/config/$(arg ur_type)/default_kinematics.yaml"/>
+    <xacro:arg name="joint_limit_params" default="$(find ur_description)/config/$(arg ur_type)/joint_limits.yaml"/>
+    <xacro:arg name="physical_params" default="$(find ur_description)/config/$(arg ur_type)/physical_parameters.yaml"/>
+    <xacro:arg name="visual_params" default="$(find ur_description)/config/$(arg ur_type)/visual_parameters.yaml"/>
+
+    <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+    <xacro:include filename="$(find robotiq_description)/urdf/ur_to_robotiq_adapter.urdf.xacro"/>
+    <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>
+
+    <link name="world"/>
+
+    <xacro:ur_robot
+        name="$(arg ur_type)"
+        tf_prefix=""
+        parent="world"
+        joint_limits_parameters_file="$(arg joint_limit_params)"
+        kinematics_parameters_file="$(arg kinematics_params)"
+        physical_parameters_file="$(arg physical_params)"
+        visual_parameters_file="$(arg visual_params)">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:ur_robot>
+
+    <!-- tool0 -> coupling -> gripper -->
+    <xacro:ur_to_robotiq prefix="" connected_to="tool0"/>
+
+    <!-- include_ros2_control=false: the gripper's ros2_control block is in my_robot.ros2_control.xacro -->
+    <xacro:robotiq_gripper name="RobotiqGripper" prefix="" parent="gripper_mount_link"
+                           include_ros2_control="false">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:robotiq_gripper>
+
+</robot>

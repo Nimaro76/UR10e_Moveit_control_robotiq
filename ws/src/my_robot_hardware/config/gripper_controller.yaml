@@ -1,0 +1,16 @@
+# Loaded by the spawner in my_robot_real.launch.py (the UR controllers come from ur_robot_driver).
+gripper_controller:
+  ros__parameters:
+    type: joint_trajectory_controller/JointTrajectoryController
+    joints:
+      - robotiq_85_left_knuckle_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    # The fingers stop early when they grasp an object; do not fail the goal because of it.
+    allow_nonzero_velocity_at_trajectory_end: true
+    constraints:
+      goal_time: 0.0
+      stopped_velocity_tolerance: 0.0

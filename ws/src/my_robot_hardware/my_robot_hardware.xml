@@ -1,0 +1,9 @@
+<library path="my_robot_hardware">
+  <class name="my_robot_hardware/RobotiqGripperHardwareInterface"
+         type="my_robot_hardware::RobotiqGripperHardwareInterface"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      Robotiq 2F gripper over Modbus RTU, through the UR e-Series tool communication tty.
+    </description>
+  </class>
+</library>
